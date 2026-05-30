@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Cartera</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2128;--bg4:#21262d;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#e6edf3;--text2:#8b949e;--text3:#484f58;
+  --green:#3fb950;--green-bg:rgba(63,185,80,0.1);
+  --red:#f85149;--red-bg:rgba(248,81,73,0.1);
+  --blue:#58a6ff;--blue-bg:rgba(88,166,255,0.1);
+  --amber:#d29922;--amber-bg:rgba(210,153,34,0.12);
+  --purple:#bc8cff;--purple-bg:rgba(188,140,255,0.1);
+  --r:10px;--rl:14px;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+.container{max-width:1300px;margin:0 auto;padding:1.5rem 1.25rem}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:10px}
+.header h1{font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px}
+.pill{font-size:11px;font-weight:400;color:var(--text2);background:var(--bg3);border:0.5px solid var(--border2);padding:3px 10px;border-radius:999px}
+.header-right{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.btn{padding:7px 14px;border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid var(--border2);background:var(--bg2);color:var(--text);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg3)}
+.btn-blue{background:var(--blue);border-color:var(--blue);color:#0d1117}
+.btn-blue:hover{opacity:.88}
+.btn-purple{background:var(--purple);border-color:var(--purple);color:#0d1117}
+.btn-purple:hover{opacity:.88}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;padding:10px 18px;border-radius:var(--r);font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:300}
+.toast.show{opacity:1}
+.toast.ok{background:var(--green);color:#0d1117}
+.toast.err{background:var(--red);color:#fff}
+
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:1.5rem}
+.mc{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rl);padding:1rem 1.1rem;position:relative;overflow:hidden}
+.mc-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.mc-value{font-size:22px;font-weight:700;line-height:1.1}
+.mc-sub{font-size:12px;margin-top:4px}
+.mc-trend{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:20px;opacity:.15}
+
+/* Tabs */
+.tabs-bar{display:flex;gap:3px;margin-bottom:1.25rem;background:var(--bg2);padding:4px;border-radius:var(--rl);width:fit-content;border:0.5px solid var(--border);flex-wrap:wrap}
+.tab{padding:6px 16px;border-radius:9px;border:none;background:transparent;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);transition:all .15s}
+.tab.active{background:var(--bg4);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+/* Panel */
+.panel{display:none}.panel.active{display:block}
+
+/* Charts row */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.25rem}
+@media(max-width:700px){.charts-row{grid-template-columns:1fr}}
+.chart-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rl);padding:1.1rem}
+.chart-card h3{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:.9rem}
+.chart-wrap{position:relative;height:220px}
+.legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* Table card */
+.tcard{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:1rem}
+.tcard-header{padding:.85rem 1.1rem;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.tcard-title{font-size:13px;font-weight:500;color:var(--text2)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;padding:9px 12px;border-bottom:0.5px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:0.5px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg3)}
+td{padding:10px 12px;vertical-align:middle;white-space:nowrap}
+.tsym{font-weight:600;font-size:13px}
+.tname{font-size:11px;color:var(--text3);margin-top:1px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:500}
+.buy{background:var(--green-bg);color:var(--green)}
+.neutral{background:var(--blue-bg);color:var(--blue)}
+.sell{background:var(--red-bg);color:var(--red)}
+.g{color:var(--green)}.r{color:var(--red)}.a{color:var(--amber)}
+.tfoot{padding:8px 12px;border-top:0.5px solid var(--border);background:var(--bg3);display:flex;gap:18px;font-size:12px;color:var(--text2);flex-wrap:wrap}
+.tfoot strong{color:var(--text)}
+
+/* Price live */
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;margin-right:4px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.price-loading{color:var(--text3);font-size:12px}
+.alert-icon{cursor:pointer;font-size:14px;margin-left:4px}
+
+/* Add form */
+.add-section{padding:.9rem 1.1rem;border-top:0.5px solid var(--border);background:var(--bg)}
+.add-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.add-fields{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:11px;color:var(--text3)}
+.fg input,.fg select{background:var(--bg2);border:0.5px solid var(--border2);border-radius:7px;padding:6px 9px;font-size:13px;color:var(--text);outline:none;width:110px}
+.fg input.w{width:145px}
+.fg input:focus{border-color:var(--blue)}
+
+/* Actions */
+.acts{display:flex;gap:3px}
+.ico{background:transparent;border:0.5px solid var(--border2);border-radius:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;transition:background .1s}
+.ico:hover{background:var(--bg4)}
+.ico.del:hover{background:var(--red-bg);border-color:var(--red)}
+
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--rl);padding:1.5rem;width:400px;max-width:96vw;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:1.1rem}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mf{display:flex;flex-direction:column;gap:3px}
+.mf label{font-size:11px;color:var(--text2)}
+.mf input,.mf select{background:var(--bg3);border:0.5px solid var(--border2);border-radius:7px;padding:6px 9px;font-size:13px;color:var(--text);outline:none;width:100%}
+.mf input:focus{border-color:var(--blue)}
+.mf.full{grid-column:1/-1}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.1rem}
+.btn-sm{padding:6px 14px;border-radius:7px;font-size:13px;cursor:pointer;border:0.5px solid var(--border2);background:transparent;color:var(--text2)}
+.btn-sm-blue{padding:6px 14px;border-radius:7px;font-size:13px;cursor:pointer;border:none;background:var(--blue);color:#0d1117;font-weight:600}
+
+/* AI Panel */
+.ai-panel{background:var(--bg2);border:0.5px solid var(--purple);border-radius:var(--rl);overflow:hidden;margin-bottom:1rem}
+.ai-header{padding:.9rem 1.1rem;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--purple-bg)}
+.ai-header-left{display:flex;align-items:center;gap:8px}
+.ai-title{font-size:13px;font-weight:600;color:var(--purple)}
+.ai-subtitle{font-size:12px;color:var(--text2)}
+.ai-messages{height:320px;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:10px}
+.ai-msg{display:flex;gap:8px;align-items:flex-start;max-width:100%}
+.ai-msg.user{flex-direction:row-reverse}
+.ai-avatar{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ai-avatar.claude{background:var(--purple-bg);border:0.5px solid var(--purple)}
+.ai-avatar.user{background:var(--blue-bg);border:0.5px solid var(--blue)}
+.ai-bubble{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:9px 12px;font-size:13px;line-height:1.55;color:var(--text);max-width:85%}
+.ai-msg.user .ai-bubble{background:var(--blue-bg);border-color:var(--blue)}
+.ai-bubble p{margin-bottom:6px}.ai-bubble p:last-child{margin-bottom:0}
+.ai-bubble ul{padding-left:16px;margin:4px 0}
+.ai-bubble li{margin-bottom:3px}
+.ai-bubble strong{color:var(--text)}
+.ai-bubble .g{color:var(--green)}.ai-bubble .r{color:var(--red)}.ai-bubble .a{color:var(--amber)}
+.ai-input-row{padding:.75rem 1rem;border-top:0.5px solid var(--border);display:flex;gap:8px}
+.ai-input{flex:1;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:8px 12px;font-size:13px;color:var(--text);outline:none;resize:none;height:38px;font-family:inherit}
+.ai-input:focus{border-color:var(--purple)}
+.ai-send{background:var(--purple);border:none;border-radius:var(--r);padding:8px 14px;color:#0d1117;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.ai-send:hover{opacity:.88}
+.ai-send:disabled{opacity:.4;cursor:not-allowed}
+.ai-quick{padding:.5rem 1rem;border-top:0.5px solid var(--border);display:flex;gap:6px;flex-wrap:wrap}
+.ai-quick-btn{background:var(--bg3);border:0.5px solid var(--border2);border-radius:999px;padding:4px 12px;font-size:11px;color:var(--text2);cursor:pointer;transition:all .15s}
+.ai-quick-btn:hover{background:var(--purple-bg);border-color:var(--purple);color:var(--purple)}
+.ai-typing{display:flex;gap:4px;align-items:center;padding:8px 12px}
+.ai-typing span{width:6px;height:6px;border-radius:50%;background:var(--purple);animation:typing 1.2s infinite}
+.ai-typing span:nth-child(2){animation-delay:.2s}
+.ai-typing span:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,60%,100%{opacity:.2}30%{opacity:1}}
+
+/* Alerts panel */
+.alert-card{background:var(--amber-bg);border:0.5px solid var(--amber);border-radius:var(--r);padding:.75rem 1rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.alert-text{font-size:13px;color:var(--text)}
+.alert-dismiss{background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:16px;line-height:1}
+.alert-dismiss:hover{color:var(--text)}
+.alerts-container{margin-bottom:1rem}
+
+/* History chart */
+.history-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rl);padding:1.1rem;margin-bottom:1.25rem}
+.history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;flex-wrap:wrap;gap:8px}
+.history-title{font-size:13px;font-weight:500;color:var(--text2)}
+.history-wrap{position:relative;height:180px}
+
+/* Refresh btn */
+.refresh-row{display:flex;align-items:center;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.refresh-info{font-size:12px;color:var(--text3)}
+.spinning{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+/* Mobile */
+@media(max-width:500px){
+  .add-fields{flex-direction:column}
+  .fg input,.fg input.w{width:100%}
+  .tabs-bar{width:100%}
+  .tab{flex:1;text-align:center;padding:6px 8px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <h1>📊 Mi Cartera <span class="pill" id="dateLabel">—</span></h1>
+  <div class="header-right">
+    <button class="btn" id="refreshBtn" onclick="refreshPrices()">⟳ Actualizar precios</button>
+    <button class="btn" onclick="exportCSV()">⬇ CSV</button>
+    <button class="btn btn-blue" onclick="saveData()">💾 Guardar</button>
+  </div>
+</div>
+
+<div class="metrics" id="metricsRow"></div>
+
+<div class="alerts-container" id="alertsContainer"></div>
+
+<div class="tabs-bar">
+  <button class="tab active" onclick="switchTab('combined',this)">🌐 Global</button>
+  <button class="tab" onclick="switchTab('etoro',this)">eToro</button>
+  <button class="tab" onclick="switchTab('ibkr',this)">IBKR</button>
+  <button class="tab" onclick="switchTab('historia',this)">📈 Histórico</button>
+  <button class="tab" onclick="switchTab('ia',this)">🤖 IA</button>
+</div>
+
+<!-- GLOBAL -->
+<div class="panel active" id="panel-combined">
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Distribución global</h3>
+      <div class="chart-wrap"><canvas id="chartCombPie"></canvas></div>
+      <div class="legend" id="legendComb"></div>
+    </div>
+    <div class="chart-card">
+      <h3>Rentabilidad por posición (PL %)</h3>
+      <div class="chart-wrap"><canvas id="chartCombBar"></canvas></div>
+    </div>
+  </div>
+  <div class="tcard">
+    <div class="tcard-header"><span class="tcard-title">Todas las posiciones</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Ticker</th><th>Broker</th><th>Señal</th><th>PL %</th><th>Valor (€ aprox.)</th><th>% total</th></tr></thead>
+      <tbody id="combTbody"></tbody></table>
+    </div>
+    <div class="tfoot" id="combFoot"></div>
+  </div>
+</div>
+
+<!-- ETORO -->
+<div class="panel" id="panel-etoro">
+  <div class="refresh-row">
+    <span class="live-dot"></span>
+    <span class="refresh-info" id="priceStatus">Precios en tiempo real · última actualización: —</span>
+  </div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Distribución eToro</h3>
+      <div class="chart-wrap"><canvas id="chartEPie"></canvas></div>
+      <div class="legend" id="legendE"></div>
+    </div>
+    <div class="chart-card">
+      <h3>P&amp;L estimado por posición ($)</h3>
+      <div class="chart-wrap"><canvas id="chartEPL"></canvas></div>
+      <p style="font-size:11px;color:var(--text3);margin-top:6px">* Calculado sobre el % de cartera aplicado al total de $30.916</p>
+    </div>
+  </div>
+  <div class="tcard">
+    <div class="tcard-header"><span class="tcard-title">eToro — USD</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Ticker</th><th>Señal</th><th>Peso %</th><th>PL %</th><th>PL est. ($)</th><th>% cartera</th><th>Precio medio</th><th>Precio actual</th><th>Alerta</th><th></th></tr></thead>
+      <tbody id="etoroTbody"></tbody></table>
+    </div>
+    <div class="tfoot" id="etoroFoot"></div>
+    <div class="add-section">
+      <div class="add-label">➕ Añadir posición</div>
+      <div class="add-fields">
+        <div class="fg"><label>Ticker</label><input id="e-ticker" class="w" placeholder="MSFT"></div>
+        <div class="fg"><label>Nombre</label><input id="e-name" class="w" placeholder="Microsoft Corp"></div>
+        <div class="fg"><label>Señal</label><input id="e-signal" value="Compra"></div>
+        <div class="fg"><label>Peso %</label><input id="e-weight" type="number" placeholder="10.0"></div>
+        <div class="fg"><label>PL %</label><input id="e-pl" type="number" placeholder="5.2"></div>
+        <div class="fg"><label>% cartera</label><input id="e-alloc" type="number" placeholder="8.5"></div>
+        <div class="fg"><label>Precio medio ($)</label><input id="e-avg" type="number" placeholder="300"></div>
+        <div class="fg"><label>Precio actual ($)</label><input id="e-current" type="number" placeholder="315"></div>
+        <div class="fg"><label>Alerta bajo ($)</label><input id="e-alertLow" type="number" placeholder="250"></div>
+        <div class="fg"><label>Alerta alto ($)</label><input id="e-alertHigh" type="number" placeholder="350"></div>
+        <button class="btn" onclick="addRow('etoro')">Añadir →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- IBKR -->
+<div class="panel" id="panel-ibkr">
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Distribución IBKR</h3>
+      <div class="chart-wrap"><canvas id="chartIPie"></canvas></div>
+      <div class="legend" id="legendI"></div>
+    </div>
+    <div class="chart-card">
+      <h3>P&amp;L no realizado IBKR (€)</h3>
+      <div class="chart-wrap"><canvas id="chartIPL"></canvas></div>
+    </div>
+  </div>
+  <div class="tcard">
+    <div class="tcard-header"><span class="tcard-title">IBKR — EUR</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Ticker</th><th>Señal</th><th>PL %</th><th>Valor (€)</th><th>PL no realizado (€)</th><th>Precio medio (€)</th><th>Precio actual (€)</th><th>Alerta</th><th></th></tr></thead>
+      <tbody id="ibkrTbody"></tbody></table>
+    </div>
+    <div class="tfoot" id="ibkrFoot"></div>
+    <div class="add-section">
+      <div class="add-label">➕ Añadir posición</div>
+      <div class="add-fields">
+        <div class="fg"><label>Ticker</label><input id="i-ticker" class="w" placeholder="ASML"></div>
+        <div class="fg"><label>Nombre</label><input id="i-name" class="w" placeholder="ASML Holding"></div>
+        <div class="fg"><label>Señal</label><input id="i-signal" value="Compra"></div>
+        <div class="fg"><label>PL %</label><input id="i-pl" type="number" placeholder="12.0"></div>
+        <div class="fg"><label>Valor (€)</label><input id="i-value" type="number" placeholder="1500"></div>
+        <div class="fg"><label>PL no realizado (€)</label><input id="i-upl" type="number" placeholder="180"></div>
+        <div class="fg"><label>Precio medio (€)</label><input id="i-avg" type="number" placeholder="700"></div>
+        <div class="fg"><label>Precio actual (€)</label><input id="i-current" type="number" placeholder="784"></div>
+        <div class="fg"><label>Alerta bajo (€)</label><input id="i-alertLow" type="number" placeholder="600"></div>
+        <div class="fg"><label>Alerta alto (€)</label><input id="i-alertHigh" type="number" placeholder="900"></div>
+        <button class="btn" onclick="addRow('ibkr')">Añadir →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTÓRICO -->
+<div class="panel" id="panel-historia">
+  <div class="history-card">
+    <div class="history-header">
+      <span class="history-title">Evolución del valor total de la cartera (€)</span>
+      <button class="btn" onclick="addSnapshot()" style="font-size:12px">📸 Guardar snapshot hoy</button>
+    </div>
+    <div class="history-wrap"><canvas id="chartHistory"></canvas></div>
+  </div>
+  <div class="tcard">
+    <div class="tcard-header"><span class="tcard-title">Snapshots guardados</span>
+      <button class="btn btn-blue" onclick="addSnapshot()" style="font-size:12px">+ Snapshot hoy</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha</th><th>eToro (€)</th><th>IBKR (€)</th><th>Total (€)</th><th>Variación</th><th></th></tr></thead>
+      <tbody id="historyTbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- IA -->
+<div class="panel" id="panel-ia">
+  <div class="ai-panel">
+    <div class="ai-header">
+      <div class="ai-header-left">
+        <span style="font-size:20px">🤖</span>
+        <div>
+          <div class="ai-title">Asistente de cartera</div>
+          <div class="ai-subtitle">Análisis, propuestas y sentimiento de mercado</div>
+        </div>
+      </div>
+      <button class="btn" onclick="clearChat()" style="font-size:11px">Limpiar chat</button>
+    </div>
+    <div class="ai-messages" id="aiMessages"></div>
+    <div class="ai-quick" id="aiQuick">
+      <button class="ai-quick-btn" onclick="askQuick('Analiza mi cartera completa y dime qué posiciones tienen más riesgo')">🔍 Análisis de riesgo</button>
+      <button class="ai-quick-btn" onclick="askQuick('¿Qué posiciones me recomiendas vender o reducir ahora mismo y por qué?')">📉 ¿Qué vender?</button>
+      <button class="ai-quick-btn" onclick="askQuick('¿En qué posiciones debería aumentar mi exposición?')">📈 ¿Dónde aumentar?</button>
+      <button class="ai-quick-btn" onclick="askQuick('Dame un resumen del sentimiento de mercado actual para mis sectores')">🌍 Sentimiento mercado</button>
+      <button class="ai-quick-btn" onclick="askQuick('¿Está bien diversificada mi cartera o estoy muy concentrado?')">⚖️ Diversificación</button>
+      <button class="ai-quick-btn" onclick="askQuick('Propón 3 movimientos concretos para mejorar mi cartera esta semana')">💡 Propuestas concretas</button>
+    </div>
+    <div class="ai-input-row">
+      <textarea class="ai-input" id="aiInput" placeholder="Pregunta sobre tu cartera, pide análisis, propuestas de movimientos..." onkeydown="aiEnter(event)"></textarea>
+      <button class="ai-send" id="aiSendBtn" onclick="sendAI()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- Edit Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitle">Editar posición</h3>
+    <div class="mgrid" id="modalFields"></div>
+    <div class="mactions">
+      <button class="btn-sm" onclick="closeModal()">Cancelar</button>
+      <button class="btn-sm-blue" onclick="saveEdit()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Alert Modal -->
+<div class="overlay" id="alertOverlay">
+  <div class="modal">
+    <h3 id="alertModalTitle">Configurar alertas</h3>
+    <div class="mgrid">
+      <div class="mf"><label>Precio alerta bajo</label><input id="am-low" type="number" placeholder="Precio mínimo"></div>
+      <div class="mf"><label>Precio alerta alto</label><input id="am-high" type="number" placeholder="Precio máximo"></div>
+    </div>
+    <p style="font-size:12px;color:var(--text3);margin-top:8px">Se mostrará una alerta si el precio actual cruza estos niveles</p>
+    <div class="mactions">
+      <button class="btn-sm" onclick="closeAlertModal()">Cancelar</button>
+      <button class="btn-sm-blue" onclick="saveAlert()">Guardar alerta</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONSTANTS ────────────────────────────────────────────────────────────────
+const ETORO_TOTAL = 30916;
+const USD_EUR = 0.92;
+const COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#79c0ff','#56d364','#ffa657','#ff7b72','#e3b341','#7ee787','#f0883e','#db61a2','#2ea043','#1f6feb','#8b949e'];
+
+// ── DEFAULT DATA ─────────────────────────────────────────────────────────────
+const DEFAULT_E = [
+  {ticker:'AMZN',name:'Amazon.com Inc',signal:'Compra',weight:20.25,pl:32.63,alloc:21.06,avg:270.57,current:270.58,alertLow:null,alertHigh:null},
+  {ticker:'AMD',name:'Advanced Micro Devices',signal:'Compra',weight:7.10,pl:259.95,alloc:20.04,avg:516.32,current:516.46,alertLow:null,alertHigh:null},
+  {ticker:'ZETA',name:'Zeta Global Holdings',signal:'Compra',weight:13.78,pl:23.56,alloc:13.35,avg:22.91,current:22.92,alertLow:null,alertHigh:null},
+  {ticker:'HUMA',name:'Humacyte Inc',signal:'Compra',weight:13.20,pl:20.72,alloc:12.50,avg:1.29,current:1.30,alertLow:null,alertHigh:null},
+  {ticker:'QTRX',name:'Quanterix Corp',signal:'Compra',weight:14.85,pl:-13.14,alloc:10.11,avg:3.05,current:3.06,alertLow:null,alertHigh:null},
+  {ticker:'LFMD',name:'LifeMD Inc',signal:'Compra',weight:14.89,pl:-13.66,alloc:10.08,avg:4.28,current:4.29,alertLow:null,alertHigh:null},
+  {ticker:'AG',name:'First Majestic Silver',signal:'Compra',weight:5.97,pl:6.31,alloc:4.97,avg:21.08,current:21.09,alertLow:null,alertHigh:null},
+  {ticker:'VEEV',name:'Veeva Systems Inc A',signal:'Compra',weight:4.13,pl:9.66,alloc:3.55,avg:174.36,current:174.49,alertLow:null,alertHigh:null},
+  {ticker:'ASST',name:'Strive Inc',signal:'Compra',weight:2.66,pl:32.84,alloc:2.77,avg:17.67,current:17.68,alertLow:null,alertHigh:null},
+  {ticker:'SANA',name:'Sana Biotechnology',signal:'Compra',weight:3.17,pl:-36.97,alloc:1.57,avg:3.31,current:3.32,alertLow:null,alertHigh:null},
+];
+const DEFAULT_I = [
+  {ticker:'PUIG',name:'Puig Brands',signal:'Compra',pl:16.0,value:1371,upl:189.56,avg:13.90,current:null,alertLow:null,alertHigh:null},
+  {ticker:'RED',name:'Redeia',signal:'Neutro',pl:-0.83,value:1499,upl:-12.51,avg:14.85,current:null,alertLow:null,alertHigh:null},
+  {ticker:'KO',name:'Coca-Cola',signal:'Compra',pl:11.71,value:335.50,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
+  {ticker:'IBB',name:'Nasdaq Biotech ETF',signal:'Neutro',pl:-2.61,value:27.27,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
+  {ticker:'NKE',name:'Nike Inc',signal:'Neutro',pl:-30.21,value:21.61,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
+  {ticker:'NVDA',name:'Nvidia',signal:'Compra',pl:3.68,value:11.40,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
+];
+
+let eData=[], iData=[], history=[], editCtx=null, alertCtx=null;
+let charts={};
+
+// ── PERSISTENCE ──────────────────────────────────────────────────────────────
+function loadData(){
+  try{
+    const s=localStorage.getItem('cartera_v3');
+    if(s){const d=JSON.parse(s);eData=d.e||cpE();iData=d.i||cpI();history=d.history||[];document.getElementById('dateLabel').textContent=d.date||today();}
+    else{eData=cpE();iData=cpI();history=[];}
+  }catch{eData=cpE();iData=cpI();history=[];}
+}
+function cpE(){return JSON.parse(JSON.stringify(DEFAULT_E));}
+function cpI(){return JSON.parse(JSON.stringify(DEFAULT_I));}
+function saveData(){
+  localStorage.setItem('cartera_v3',JSON.stringify({e:eData,i:iData,history,date:today()}));
+  document.getElementById('dateLabel').textContent=today();
+  showToast('✓ Guardado correctamente','ok');
+}
+function today(){return new Date().toLocaleDateString('es-ES');}
+function todayISO(){return new Date().toISOString().split('T')[0];}
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function fmt(v,d=2){if(v===null||v===undefined)return'—';return Number(v).toFixed(d);}
+function fmtS(v,d=2){if(v===null||v===undefined)return'—';return(v>=0?'+':'')+Number(v).toFixed(d)+'%';}
+function gc(v){return(v!=null&&v>=0)?'g':'r';}
+function badgeCls(s){return s==='Compra'?'buy':s==='Venta'?'sell':'neutral';}
+function plUSD(r){const val=(r.alloc/100)*ETORO_TOTAL;const cost=val/(1+r.pl/100);return val-cost;}
+function showToast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.classList.remove('show'),2500);}
+
+// ── REAL-TIME PRICES ─────────────────────────────────────────────────────────
+let priceCache={};
+let lastPriceUpdate=null;
+
+async function fetchPrice(ticker){
+  if(priceCache[ticker]&&(Date.now()-priceCache[ticker].ts)<120000)return priceCache[ticker].price;
+  try{
+    const url=`https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=1d`;
+    const proxy=`https://corsproxy.io/?${encodeURIComponent(url)}`;
+    const res=await fetch(proxy,{signal:AbortSignal.timeout(6000)});
+    if(!res.ok)return null;
+    const json=await res.json();
+    const price=json?.chart?.result?.[0]?.meta?.regularMarketPrice;
+    if(price){priceCache[ticker]={price,ts:Date.now()};return price;}
+  }catch{}
+  return null;
+}
+
+async function refreshPrices(){
+  const btn=document.getElementById('refreshBtn');
+  btn.innerHTML='<span class="spinning">⟳</span> Actualizando...';
+  btn.disabled=true;
+  document.getElementById('priceStatus').textContent='Descargando precios...';
+  const tickers=[...eData.map(r=>r.ticker),...iData.map(r=>r.ticker)];
+  const unique=[...new Set(tickers)];
+  let updated=0;
+  for(const t of unique){
+    const p=await fetchPrice(t);
+    if(p){
+      const er=eData.find(r=>r.ticker===t);
+      if(er){er.current=p;updated++;}
+      const ir=iData.find(r=>r.ticker===t);
+      if(ir){ir.current=p;updated++;}
+    }
+  }
+  lastPriceUpdate=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('priceStatus').textContent=`Precios en tiempo real · última actualización: ${lastPriceUpdate} · ${updated} actualizados`;
+  btn.innerHTML='⟳ Actualizar precios';
+  btn.disabled=false;
+  checkAlerts();
+  render();
+}
+
+// ── ALERTS ───────────────────────────────────────────────────────────────────
+function checkAlerts(){
+  const alerts=[];
+  eData.forEach(r=>{
+    if(r.current&&r.alertLow&&r.current<=r.alertLow)alerts.push({msg:`⚠️ ${r.ticker} ha caído por debajo de tu alerta: $${r.current.toFixed(2)} ≤ $${r.alertLow}`,broker:'eToro'});
+    if(r.current&&r.alertHigh&&r.current>=r.alertHigh)alerts.push({msg:`🎯 ${r.ticker} ha superado tu objetivo: $${r.current.toFixed(2)} ≥ $${r.alertHigh}`,broker:'eToro'});
+  });
+  iData.forEach(r=>{
+    if(r.current&&r.alertLow&&r.current<=r.alertLow)alerts.push({msg:`⚠️ ${r.ticker} ha caído por debajo de tu alerta: €${r.current.toFixed(2)} ≤ €${r.alertLow}`,broker:'IBKR'});
+    if(r.current&&r.alertHigh&&r.current>=r.alertHigh)alerts.push({msg:`🎯 ${r.ticker} ha superado tu objetivo: €${r.current.toFixed(2)} ≥ €${r.alertHigh}`,broker:'IBKR'});
+  });
+  const cont=document.getElementById('alertsContainer');
+  cont.innerHTML=alerts.map((a,i)=>`
+    <div class="alert-card">
+      <span class="alert-text">${a.msg}</span>
+      <button class="alert-dismiss" onclick="this.parentElement.remove()">✕</button>
+    </div>
+  `).join('');
+}
+
+function openAlertModal(broker,idx){
+  alertCtx={broker,idx};
+  const r=broker==='etoro'?eData[idx]:iData[idx];
+  document.getElementById('alertModalTitle').textContent=`Alertas — ${r.ticker}`;
+  document.getElementById('am-low').value=r.alertLow||'';
+  document.getElementById('am-high').value=r.alertHigh||'';
+  document.getElementById('alertOverlay').classList.add('open');
+}
+function closeAlertModal(){document.getElementById('alertOverlay').classList.remove('open');alertCtx=null;}
+function saveAlert(){
+  if(!alertCtx)return;
+  const r=alertCtx.broker==='etoro'?eData[alertCtx.idx]:iData[alertCtx.idx];
+  r.alertLow=parseFloat(document.getElementById('am-low').value)||null;
+  r.alertHigh=parseFloat(document.getElementById('am-high').value)||null;
+  closeAlertModal();
+  showToast('✓ Alerta configurada','ok');
+  render();
+}
+
+// ── CHART HELPER ─────────────────────────────────────────────────────────────
+function mkChart(id,type,labels,data,opts={}){
+  const existing=Chart.getChart(id);if(existing)existing.destroy();
+  return new Chart(document.getElementById(id),{type,...(opts.datasets?{data:{labels,datasets:opts.datasets}}:{data:{labels,datasets:[{data,...(opts.datasetOpts||{})}]}}),options:{responsive:true,maintainAspectRatio:false,...(opts.options||{})}});
+}
+
+const CHART_OPTS_BASE={plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#484f58',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#484f58',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}}}};
+
+// ── METRICS ──────────────────────────────────────────────────────────────────
+function renderMetrics(){
+  const eT=ETORO_TOTAL;const eEUR=eT*USD_EUR;
+  const iT=iData.reduce((s,r)=>s+(r.value||0),0);
+  const iUPL=iData.reduce((s,r)=>s+(r.upl||0),0);
+  const grand=eEUR+iT;
+  const ePL=eData.reduce((s,r)=>s+plUSD(r),0);
+  const winners=eData.filter(r=>r.pl>0).length;
+  const alertCount=document.getElementById('alertsContainer').children.length;
+  document.getElementById('metricsRow').innerHTML=`
+    <div class="mc"><div class="mc-label">eToro total</div><div class="mc-value">$${eT.toLocaleString('es-ES')}</div><div class="mc-sub" style="color:var(--text2)">≈ €${eEUR.toLocaleString('es-ES',{maximumFractionDigits:0})}</div><div class="mc-trend">🇺🇸</div></div>
+    <div class="mc"><div class="mc-label">IBKR total</div><div class="mc-value">€${iT.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})}</div><div class="mc-sub ${gc(iUPL)}">${iUPL>=0?'+':''}€${iUPL.toFixed(2)} no realizado</div><div class="mc-trend">🇪🇺</div></div>
+    <div class="mc"><div class="mc-label">Cartera global</div><div class="mc-value">€${grand.toLocaleString('es-ES',{maximumFractionDigits:0})}</div><div class="mc-sub" style="color:var(--text2)">${eData.length+iData.length} posiciones</div><div class="mc-trend">📊</div></div>
+    <div class="mc"><div class="mc-label">P&L eToro (est.)</div><div class="mc-value ${gc(ePL)}">${ePL>=0?'+':''}$${Math.abs(ePL).toLocaleString('es-ES',{maximumFractionDigits:0})}</div><div class="mc-sub" style="color:var(--green)">${winners}/${eData.length} en verde</div><div class="mc-trend">💰</div></div>
+  `;
+}
+
+// ── COMBINED ─────────────────────────────────────────────────────────────────
+function renderCombined(){
+  const eEUR=ETORO_TOTAL*USD_EUR;
+  const iT=iData.reduce((s,r)=>s+(r.value||0),0);
+  const grand=eEUR+iT;
+  const rows=[];
+  eData.forEach(r=>{const v=(r.alloc/100)*eEUR;rows.push({ticker:r.ticker,name:r.name,broker:'eToro',signal:r.signal,pl:r.pl,v,pct:v/grand*100});});
+  iData.forEach(r=>{rows.push({ticker:r.ticker,name:r.name,broker:'IBKR',signal:r.signal,pl:r.pl,v:r.value||0,pct:(r.value||0)/grand*100});});
+  rows.sort((a,b)=>b.v-a.v);
+
+  mkChart('chartCombPie','doughnut',rows.map(r=>r.ticker),rows.map(r=>r.v),{
+    datasetOpts:{backgroundColor:COLORS.slice(0,rows.length),borderWidth:1,borderColor:'#161b22',hoverOffset:5},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: €${ctx.raw.toFixed(0)} (${(ctx.raw/grand*100).toFixed(1)}%)`}}}}
+  });
+  document.getElementById('legendComb').innerHTML=rows.map((r,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${COLORS[i%16]}"></div>${r.ticker} ${r.pct.toFixed(1)}%</div>`).join('');
+
+  const bColors=rows.map(r=>r.pl>=0?'rgba(63,185,80,.75)':'rgba(248,81,73,.75)');
+  mkChart('chartCombBar','bar',rows.map(r=>r.ticker),rows.map(r=>r.pl),{
+    datasetOpts:{backgroundColor:bColors,borderRadius:4},
+    options:{...CHART_OPTS_BASE,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`PL: ${ctx.raw>=0?'+':''}${ctx.raw.toFixed(2)}%`}}},scales:{...CHART_OPTS_BASE.scales,y:{...CHART_OPTS_BASE.scales.y,ticks:{...CHART_OPTS_BASE.scales.y.ticks,callback:v=>v+'%'}}}}
+  });
+
+  document.getElementById('combTbody').innerHTML=rows.map(r=>`<tr>
+    <td><div class="tsym">${r.ticker}</div><div class="tname">${r.name}</div></td>
+    <td><span style="font-size:11px;padding:2px 8px;border-radius:999px;background:${r.broker==='eToro'?'rgba(88,166,255,.12)':'rgba(210,153,34,.12)'};color:${r.broker==='eToro'?'#58a6ff':'#d29922'}">${r.broker}</span></td>
+    <td><span class="badge ${badgeCls(r.signal)}">${r.signal}</span></td>
+    <td class="${gc(r.pl)}">${fmtS(r.pl)}</td>
+    <td>€${r.v.toFixed(0)}</td>
+    <td>${r.pct.toFixed(1)}%</td>
+  </tr>`).join('');
+
+  const avgPL=rows.reduce((s,r)=>s+r.pl,0)/rows.length;
+  document.getElementById('combFoot').innerHTML=`<span>Total posiciones: <strong>${rows.length}</strong></span><span>Valor global: <strong>€${grand.toFixed(0)}</strong></span><span>PL medio: <strong class="${gc(avgPL)}">${fmtS(avgPL)}</strong></span>`;
+}
+
+// ── ETORO ────────────────────────────────────────────────────────────────────
+function renderEtoro(){
+  mkChart('chartEPie','doughnut',eData.map(r=>r.ticker),eData.map(r=>r.alloc),{
+    datasetOpts:{backgroundColor:COLORS.slice(0,eData.length),borderWidth:1,borderColor:'#161b22',hoverOffset:5},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw.toFixed(1)}%`}}}}
+  });
+  document.getElementById('legendE').innerHTML=eData.map((r,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${COLORS[i%16]}"></div>${r.ticker} ${r.alloc.toFixed(1)}%</div>`).join('');
+
+  const plVals=eData.map(r=>plUSD(r));
+  mkChart('chartEPL','bar',eData.map(r=>r.ticker),plVals,{
+    datasetOpts:{backgroundColor:plVals.map(v=>v>=0?'rgba(63,185,80,.75)':'rgba(248,81,73,.75)'),borderRadius:4},
+    options:{...CHART_OPTS_BASE,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`$${ctx.raw>=0?'+':''}${ctx.raw.toFixed(0)}`}}},scales:{...CHART_OPTS_BASE.scales,y:{...CHART_OPTS_BASE.scales.y,ticks:{...CHART_OPTS_BASE.scales.y.ticks,callback:v=>'$'+v}}}}
+  });
+
+  document.getElementById('etoroTbody').innerHTML=eData.map((r,i)=>{
+    const pl$=plUSD(r);
+    const hasAlert=r.alertLow||r.alertHigh;
+    const alertStr=hasAlert?`<span style="font-size:11px;color:var(--amber)">${r.alertLow?'↓$'+r.alertLow:''}${r.alertLow&&r.alertHigh?' / ':''}${r.alertHigh?'↑$'+r.alertHigh:''}</span>`:'<span style="color:var(--text3);font-size:11px">—</span>';
+    return`<tr>
+      <td><div class="tsym">${r.ticker}</div><div class="tname">${r.name}</div></td>
+      <td><span class="badge ${badgeCls(r.signal)}">${r.signal}</span></td>
+      <td>${fmt(r.weight,2)}%</td>
+      <td class="${gc(r.pl)}">${fmtS(r.pl)}</td>
+      <td class="${gc(pl$)}">${pl$>=0?'+':''}$${Math.abs(pl$).toFixed(0)}</td>
+      <td>${fmt(r.alloc,2)}%</td>
+      <td>$${fmt(r.avg,2)}</td>
+      <td>$${r.current?fmt(r.current,2):'<span class="price-loading">—</span>'}</td>
+      <td>${alertStr} <button class="ico" onclick="openAlertModal('etoro',${i})" title="Configurar alerta">🔔</button></td>
+      <td><div class="acts">
+        <button class="ico" onclick="openEditE(${i})">✏️</button>
+        <button class="ico del" onclick="delRow('etoro',${i})">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  const totalPL=eData.reduce((s,r)=>s+r.pl,0)/eData.length;
+  const totalPL$=eData.reduce((s,r)=>s+plUSD(r),0);
+  document.getElementById('etoroFoot').innerHTML=`<span>Posiciones: <strong>${eData.length}</strong></span><span>PL medio: <strong class="${gc(totalPL)}">${fmtS(totalPL)}</strong></span><span>P&L total est.: <strong class="${gc(totalPL$)}">${totalPL$>=0?'+':''}$${Math.abs(totalPL$).toFixed(0)}</strong></span><span>Total: <strong>$${ETORO_TOTAL.toLocaleString('es-ES')}</strong></span>`;
+}
+
+// ── IBKR ─────────────────────────────────────────────────────────────────────
+function renderIbkr(){
+  const vals=iData.map(r=>r.value||0);
+  const total=vals.reduce((s,v)=>s+v,0);
+  mkChart('chartIPie','doughnut',iData.map(r=>r.ticker),vals,{
+    datasetOpts:{backgroundColor:COLORS.slice(0,iData.length),borderWidth:1,borderColor:'#161b22',hoverOffset:5},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: €${ctx.raw.toFixed(0)} (${(ctx.raw/total*100).toFixed(1)}%)`}}}}
+  });
+  document.getElementById('legendI').innerHTML=iData.map((r,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${COLORS[i%16]}"></div>${r.ticker} ${total>0?((r.value||0)/total*100).toFixed(1):0}%</div>`).join('');
+
+  const uplVals=iData.map(r=>r.upl||0);
+  mkChart('chartIPL','bar',iData.map(r=>r.ticker),uplVals,{
+    datasetOpts:{backgroundColor:uplVals.map(v=>v>=0?'rgba(63,185,80,.75)':'rgba(248,81,73,.75)'),borderRadius:4},
+    options:{...CHART_OPTS_BASE,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`€${ctx.raw>=0?'+':''}${ctx.raw.toFixed(2)}`}}},scales:{...CHART_OPTS_BASE.scales,y:{...CHART_OPTS_BASE.scales.y,ticks:{...CHART_OPTS_BASE.scales.y.ticks,callback:v=>'€'+v}}}}
+  });
+
+  document.getElementById('ibkrTbody').innerHTML=iData.map((r,i)=>{
+    const hasAlert=r.alertLow||r.alertHigh;
+    const alertStr=hasAlert?`<span style="font-size:11px;color:var(--amber)">${r.alertLow?'↓€'+r.alertLow:''}${r.alertLow&&r.alertHigh?' / ':''}${r.alertHigh?'↑€'+r.alertHigh:''}</span>`:'<span style="color:var(--text3);font-size:11px">—</span>';
+    return`<tr>
+      <td><div class="tsym">${r.ticker}</div><div class="tname">${r.name}</div></td>
+      <td><span class="badge ${badgeCls(r.signal)}">${r.signal}</span></td>
+      <td class="${gc(r.pl)}">${fmtS(r.pl)}</td>
+      <td>€${fmt(r.value,2)}</td>
+      <td class="${gc(r.upl)}">${r.upl!=null?(r.upl>=0?'+':'')+r.upl.toFixed(2)+'€':'—'}</td>
+      <td>${r.avg!=null?'€'+fmt(r.avg,2):'—'}</td>
+      <td>${r.current!=null?'€'+fmt(r.current,2):'—'}</td>
+      <td>${alertStr} <button class="ico" onclick="openAlertModal('ibkr',${i})" title="Configurar alerta">🔔</button></td>
+      <td><div class="acts">
+        <button class="ico" onclick="openEditI(${i})">✏️</button>
+        <button class="ico del" onclick="delRow('ibkr',${i})">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  const upl=uplVals.reduce((s,v)=>s+v,0);
+  document.getElementById('ibkrFoot').innerHTML=`<span>Posiciones: <strong>${iData.length}</strong></span><span>Valor total: <strong>€${total.toFixed(2)}</strong></span><span>PL no realizado: <strong class="${gc(upl)}">${upl>=0?'+':''}€${upl.toFixed(2)}</strong></span>`;
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────────────────
+function addSnapshot(){
+  const eEUR=ETORO_TOTAL*USD_EUR;
+  const iT=iData.reduce((s,r)=>s+(r.value||0),0);
+  const grand=eEUR+iT;
+  const iso=todayISO();
+  const existing=history.findIndex(h=>h.date===iso);
+  const snap={date:iso,eEUR,iT,grand};
+  if(existing>=0)history[existing]=snap;else history.push(snap);
+  history.sort((a,b)=>a.date.localeCompare(b.date));
+  showToast('📸 Snapshot guardado','ok');
+  renderHistory();
+  saveData();
+}
+
+function renderHistory(){
+  const existing=Chart.getChart('chartHistory');if(existing)existing.destroy();
+  if(history.length===0){
+    document.getElementById('historyTbody').innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:2rem">Sin datos aún — pulsa "Snapshot hoy" para empezar a registrar la evolución</td></tr>';
+    return;
+  }
+  new Chart(document.getElementById('chartHistory'),{
+    type:'line',
+    data:{labels:history.map(h=>h.date),datasets:[
+      {label:'Total (€)',data:history.map(h=>h.grand),borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,0.1)',tension:.3,fill:true,pointRadius:4,pointHoverRadius:6},
+      {label:'eToro (€)',data:history.map(h=>h.eEUR),borderColor:'#3fb950',backgroundColor:'transparent',tension:.3,borderDash:[4,4],pointRadius:3},
+      {label:'IBKR (€)',data:history.map(h=>h.iT),borderColor:'#d29922',backgroundColor:'transparent',tension:.3,borderDash:[4,4],pointRadius:3},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8b949e',font:{size:11},boxWidth:12}}},scales:{x:{ticks:{color:'#484f58',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#484f58',font:{size:11},callback:v=>'€'+v.toLocaleString()},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+
+  document.getElementById('historyTbody').innerHTML=history.map((h,i)=>{
+    const prev=history[i-1];
+    const change=prev?((h.grand-prev.grand)/prev.grand*100):null;
+    return`<tr>
+      <td>${h.date}</td>
+      <td>€${h.eEUR.toFixed(0)}</td>
+      <td>€${h.iT.toFixed(0)}</td>
+      <td><strong>€${h.grand.toFixed(0)}</strong></td>
+      <td>${change!=null?`<span class="${gc(change)}">${fmtS(change)}</span>`:'—'}</td>
+      <td><button class="ico del" onclick="deleteSnapshot(${i})" title="Eliminar">🗑️</button></td>
+    </tr>`;
+  }).reverse().join('');
+}
+
+function deleteSnapshot(i){if(!confirm('¿Eliminar este snapshot?'))return;history.splice(i,1);renderHistory();}
+
+// ── AI CHAT ──────────────────────────────────────────────────────────────────
+let chatHistory=[];
+
+function buildContext(){
+  const eEUR=ETORO_TOTAL*USD_EUR;
+  const iT=iData.reduce((s,r)=>s+(r.value||0),0);
+  const grand=eEUR+iT;
+  const ePlTotal=eData.reduce((s,r)=>s+plUSD(r),0);
+  return `Eres un asesor de inversiones experto. Analiza la cartera del usuario y da consejos directos, concisos y accionables en español.
+
+CARTERA ACTUAL (${today()}):
+
+eToro (USD) — Total: $${ETORO_TOTAL} (≈€${eEUR.toFixed(0)}), P&L estimado: $${ePlTotal.toFixed(0)}
+${eData.map(r=>`  - ${r.ticker} (${r.name}): PL=${fmtS(r.pl)}, peso=${r.weight}%, alloc=${r.alloc}%, precio_medio=$${r.avg}, precio_actual=$${r.current||'no disponible'}, P&L_$=${plUSD(r).toFixed(0)}`).join('\n')}
+
+IBKR (EUR) — Total: €${iT.toFixed(0)}
+${iData.map(r=>`  - ${r.ticker} (${r.name}): PL=${fmtS(r.pl)}, valor=€${r.value}, PL_no_realizado=${r.upl!=null?'€'+r.upl.toFixed(2):'desconocido'}`).join('\n')}
+
+Cartera global: €${grand.toFixed(0)}
+Posiciones en verde eToro: ${eData.filter(r=>r.pl>0).length}/${eData.length}
+Posiciones en verde IBKR: ${iData.filter(r=>r.pl>0).length}/${iData.length}
+
+Cuando des propuestas sé específico con los tickers. Usa emojis moderadamente para claridad. Responde siempre en español.`;
+}
+
+function addMsg(role,html){
+  const msgs=document.getElementById('aiMessages');
+  const div=document.createElement('div');
+  div.className='ai-msg '+role;
+  div.innerHTML=`<div class="ai-avatar ${role==='assistant'?'claude':'user'}">${role==='assistant'?'🤖':'👤'}</div><div class="ai-bubble">${html}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showTyping(){
+  const msgs=document.getElementById('aiMessages');
+  const div=document.createElement('div');
+  div.className='ai-msg assistant';div.id='typingIndicator';
+  div.innerHTML=`<div class="ai-avatar claude">🤖</div><div class="ai-bubble"><div class="ai-typing"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+function hideTyping(){const t=document.getElementById('typingIndicator');if(t)t.remove();}
+
+function mdToHtml(t){
+  return t
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/`(.*?)`/g,'<code>$1</code>')
+    .replace(/^### (.+)$/gm,'<strong>$1</strong>')
+    .replace(/^## (.+)$/gm,'<strong>$1</strong>')
+    .replace(/^- (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g,m=>'<ul>'+m+'</ul>')
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/\n/g,'<br>')
+    .replace(/^(.)/,'<p>$1').replace(/(.)$/,'$1</p>');
+}
+
+async function sendAI(){
+  const inp=document.getElementById('aiInput');
+  const msg=inp.value.trim();if(!msg)return;
+  inp.value='';
+  addMsg('user',msg);
+  chatHistory.push({role:'user',content:msg});
+  document.getElementById('aiSendBtn').disabled=true;
+  showTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:buildContext(),
+        messages:chatHistory.slice(-10)
+      })
+    });
+    const data=await res.json();
+    hideTyping();
+    const reply=data?.content?.[0]?.text||'Error al obtener respuesta.';
+    chatHistory.push({role:'assistant',content:reply});
+    addMsg('assistant',mdToHtml(reply));
+  }catch(e){
+    hideTyping();
+    addMsg('assistant','❌ Error de conexión. Comprueba tu conexión a internet e inténtalo de nuevo.');
+  }
+  document.getElementById('aiSendBtn').disabled=false;
+}
+
+function askQuick(q){document.getElementById('aiInput').value=q;sendAI();}
+function aiEnter(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI();}}
+function clearChat(){chatHistory=[];document.getElementById('aiMessages').innerHTML='';initAIWelcome();}
+
+function initAIWelcome(){
+  addMsg('assistant',mdToHtml(`¡Hola! Soy tu asistente de cartera. Tengo acceso completo a tus **${eData.length+iData.length} posiciones** en eToro e IBKR.\n\n¿En qué puedo ayudarte hoy? Puedes preguntarme por análisis de riesgo, propuestas de movimientos, sentimiento de mercado para tus sectores, o cualquier duda sobre tu cartera. 👇`));
+}
+
+// ── ADD / DELETE ─────────────────────────────────────────────────────────────
+function addRow(b){
+  if(b==='etoro'){
+    const t=document.getElementById('e-ticker').value.trim().toUpperCase();if(!t)return;
+    eData.push({ticker:t,name:document.getElementById('e-name').value||t,signal:document.getElementById('e-signal').value||'Compra',weight:parseFloat(document.getElementById('e-weight').value)||0,pl:parseFloat(document.getElementById('e-pl').value)||0,alloc:parseFloat(document.getElementById('e-alloc').value)||0,avg:parseFloat(document.getElementById('e-avg').value)||0,current:parseFloat(document.getElementById('e-current').value)||0,alertLow:parseFloat(document.getElementById('e-alertLow').value)||null,alertHigh:parseFloat(document.getElementById('e-alertHigh').value)||null});
+    ['e-ticker','e-name','e-weight','e-pl','e-alloc','e-avg','e-current','e-alertLow','e-alertHigh'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('e-signal').value='Compra';
+  }else{
+    const t=document.getElementById('i-ticker').value.trim().toUpperCase();if(!t)return;
+    iData.push({ticker:t,name:document.getElementById('i-name').value||t,signal:document.getElementById('i-signal').value||'Compra',pl:parseFloat(document.getElementById('i-pl').value)||0,value:parseFloat(document.getElementById('i-value').value)||0,upl:parseFloat(document.getElementById('i-upl').value)||null,avg:parseFloat(document.getElementById('i-avg').value)||null,current:parseFloat(document.getElementById('i-current').value)||null,alertLow:parseFloat(document.getElementById('i-alertLow').value)||null,alertHigh:parseFloat(document.getElementById('i-alertHigh').value)||null});
+    ['i-ticker','i-name','i-pl','i-value','i-upl','i-avg','i-current','i-alertLow','i-alertHigh'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('i-signal').value='Compra';
+  }
+  render();
+}
+
+function delRow(b,i){if(!confirm('¿Eliminar?'))return;if(b==='etoro')eData.splice(i,1);else iData.splice(i,1);render();}
+
+// ── EDIT MODAL ───────────────────────────────────────────────────────────────
+function openEditE(i){
+  const r=eData[i];editCtx={b:'etoro',i};
+  document.getElementById('modalTitle').textContent='Editar — '+r.ticker;
+  document.getElementById('modalFields').innerHTML=`
+    <div class="mf"><label>Ticker</label><input id="mf0" value="${r.ticker}"></div>
+    <div class="mf"><label>Nombre</label><input id="mf1" value="${r.name}"></div>
+    <div class="mf"><label>Señal</label><input id="mf2" value="${r.signal}"></div>
+    <div class="mf"><label>Peso %</label><input id="mf3" type="number" value="${r.weight}"></div>
+    <div class="mf"><label>PL %</label><input id="mf4" type="number" value="${r.pl}"></div>
+    <div class="mf"><label>% cartera</label><input id="mf5" type="number" value="${r.alloc}"></div>
+    <div class="mf"><label>Precio medio ($)</label><input id="mf6" type="number" value="${r.avg}"></div>
+    <div class="mf"><label>Precio actual ($)</label><input id="mf7" type="number" value="${r.current}"></div>
+    <div class="mf"><label>Alerta bajo ($)</label><input id="mf8" type="number" value="${r.alertLow||''}"></div>
+    <div class="mf"><label>Alerta alto ($)</label><input id="mf9" type="number" value="${r.alertHigh||''}"></div>
+  `;
+  document.getElementById('overlay').classList.add('open');
+}
+function openEditI(i){
+  const r=iData[i];editCtx={b:'ibkr',i};
+  document.getElementById('modalTitle').textContent='Editar — '+r.ticker;
+  document.getElementById('modalFields').innerHTML=`
+    <div class="mf"><label>Ticker</label><input id="mf0" value="${r.ticker}"></div>
+    <div class="mf"><label>Nombre</label><input id="mf1" value="${r.name}"></div>
+    <div class="mf"><label>Señal</label><input id="mf2" value="${r.signal}"></div>
+    <div class="mf"><label>PL %</label><input id="mf3" type="number" value="${r.pl}"></div>
+    <div class="mf"><label>Valor (€)</label><input id="mf4" type="number" value="${r.value}"></div>
+    <div class="mf"><label>PL no realizado (€)</label><input id="mf5" type="number" value="${r.upl??''}"></div>
+    <div class="mf"><label>Precio medio (€)</label><input id="mf6" type="number" value="${r.avg??''}"></div>
+    <div class="mf"><label>Precio actual (€)</label><input id="mf7" type="number" value="${r.current??''}"></div>
+    <div class="mf"><label>Alerta bajo (€)</label><input id="mf8" type="number" value="${r.alertLow||''}"></div>
+    <div class="mf"><label>Alerta alto (€)</label><input id="mf9" type="number" value="${r.alertHigh||''}"></div>
+  `;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('overlay').classList.remove('open');editCtx=null;}
+function saveEdit(){
+  if(!editCtx)return;
+  const g=id=>document.getElementById(id);
+  const n=id=>{const v=parseFloat(g(id)?.value);return isNaN(v)?null:v;};
+  if(editCtx.b==='etoro'){Object.assign(eData[editCtx.i],{ticker:g('mf0').value.toUpperCase(),name:g('mf1').value,signal:g('mf2').value,weight:n('mf3'),pl:n('mf4'),alloc:n('mf5'),avg:n('mf6'),current:n('mf7'),alertLow:n('mf8'),alertHigh:n('mf9')});}
+  else{Object.assign(iData[editCtx.i],{ticker:g('mf0').value.toUpperCase(),name:g('mf1').value,signal:g('mf2').value,pl:n('mf3'),value:n('mf4'),upl:n('mf5'),avg:n('mf6'),current:n('mf7'),alertLow:n('mf8'),alertHigh:n('mf9')});}
+  closeModal();render();
+}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))closeModal();});
+document.getElementById('alertOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('alertOverlay'))closeAlertModal();});
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+// ── CSV ──────────────────────────────────────────────────────────────────────
+function exportCSV(){
+  let csv='Broker,Ticker,Nombre,Señal,PL%,Valor (€)\n';
+  eData.forEach(r=>csv+=`eToro,${r.ticker},${r.name},${r.signal},${r.pl.toFixed(2)},${((r.alloc/100)*ETORO_TOTAL*USD_EUR).toFixed(2)}\n`);
+  iData.forEach(r=>csv+=`IBKR,${r.ticker},${r.name},${r.signal},${r.pl.toFixed(2)},${(r.value||0).toFixed(2)}\n`);
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='cartera_'+today().replace(/\//g,'-')+'.csv';a.click();
+}
+
+// ── RENDER ALL ───────────────────────────────────────────────────────────────
+function render(){
+  renderMetrics();renderCombined();renderEtoro();renderIbkr();renderHistory();
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+loadData();
+render();
+initAIWelcome();
+// Auto-refresh prices on load
+setTimeout(refreshPrices, 800);
+</script>
+</body>
+</html>
