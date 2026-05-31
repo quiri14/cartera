@@ -189,6 +189,28 @@ td{padding:10px 12px;vertical-align:middle;white-space:nowrap}
   .tabs-bar{width:100%}
   .tab{flex:1;text-align:center;padding:6px 8px;font-size:12px}
 }
+
+/* Radar & Notes */
+.radar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;padding:1.1rem}
+.rcard{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+.rcard:hover{border-color:var(--amber)}
+.rcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.rcard-ticker{font-size:18px;font-weight:700;color:var(--text)}
+.rcard-name{font-size:12px;color:var(--text3);margin-top:2px}
+.rcard-target{font-size:12px;color:var(--amber);font-weight:500}
+.rcard-note{font-size:12px;color:var(--text2);line-height:1.5;border-top:0.5px solid var(--border);padding-top:8px}
+.rcard-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text3)}
+.radar-empty{grid-column:1/-1;text-align:center;padding:3rem 1rem;color:var(--text3);font-size:13px}
+.notes-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:110;align-items:center;justify-content:center}
+.notes-overlay.open{display:flex}
+.notes-modal{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--rl);padding:1.5rem;width:460px;max-width:96vw}
+.notes-modal h3{font-size:15px;font-weight:600;margin-bottom:1rem}
+.nf{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.nf label{font-size:11px;color:var(--text2)}
+.nf textarea{background:var(--bg3);border:0.5px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:13px;color:var(--text);outline:none;resize:vertical;min-height:80px;font-family:inherit;line-height:1.5}
+.nf textarea:focus,.nf input:focus{border-color:var(--blue)}
+.nf input{background:var(--bg3);border:0.5px solid var(--border2);border-radius:7px;padding:6px 10px;font-size:13px;color:var(--text);outline:none;width:100%}
+.thesis-snip{font-size:10px;color:var(--purple);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
 </style>
 </head>
 <body>
@@ -212,7 +234,7 @@ td{padding:10px 12px;vertical-align:middle;white-space:nowrap}
   <button class="tab" onclick="switchTab('etoro',this)">eToro</button>
   <button class="tab" onclick="switchTab('ibkr',this)">IBKR</button>
   <button class="tab" onclick="switchTab('historia',this)">📈 Histórico</button>
-  <button class="tab" onclick="switchTab('ia',this)">🤖 IA</button>
+  <button class="tab" onclick="switchTab('radar',this)">🎯 Radar</button>
 </div>
 
 <!-- GLOBAL -->
@@ -341,31 +363,46 @@ td{padding:10px 12px;vertical-align:middle;white-space:nowrap}
   </div>
 </div>
 
-<!-- IA -->
-<div class="panel" id="panel-ia">
-  <div class="ai-panel">
-    <div class="ai-header">
-      <div class="ai-header-left">
-        <span style="font-size:20px">🤖</span>
-        <div>
-          <div class="ai-title">Asistente de cartera</div>
-          <div class="ai-subtitle">Análisis, propuestas y sentimiento de mercado</div>
-        </div>
-      </div>
-      <button class="btn" onclick="clearChat()" style="font-size:11px">Limpiar chat</button>
+
+<!-- RADAR -->
+<div class="panel" id="panel-radar">
+  <div class="tcard">
+    <div class="tcard-header">
+      <span class="tcard-title">🎯 Radar — Ideas en seguimiento</span>
+      <button class="btn btn-blue" onclick="openAddRadar()" style="font-size:12px">+ Añadir idea</button>
     </div>
-    <div class="ai-messages" id="aiMessages"></div>
-    <div class="ai-quick" id="aiQuick">
-      <button class="ai-quick-btn" onclick="askQuick('Analiza mi cartera completa y dime qué posiciones tienen más riesgo')">🔍 Análisis de riesgo</button>
-      <button class="ai-quick-btn" onclick="askQuick('¿Qué posiciones me recomiendas vender o reducir ahora mismo y por qué?')">📉 ¿Qué vender?</button>
-      <button class="ai-quick-btn" onclick="askQuick('¿En qué posiciones debería aumentar mi exposición?')">📈 ¿Dónde aumentar?</button>
-      <button class="ai-quick-btn" onclick="askQuick('Dame un resumen del sentimiento de mercado actual para mis sectores')">🌍 Sentimiento mercado</button>
-      <button class="ai-quick-btn" onclick="askQuick('¿Está bien diversificada mi cartera o estoy muy concentrado?')">⚖️ Diversificación</button>
-      <button class="ai-quick-btn" onclick="askQuick('Propón 3 movimientos concretos para mejorar mi cartera esta semana')">💡 Propuestas concretas</button>
+    <div id="radarGrid" class="radar-grid"></div>
+  </div>
+</div>
+
+<!-- Notes Modal -->
+<div class="notes-overlay" id="notesOverlay">
+  <div class="notes-modal">
+    <h3 id="notesTitle">Notas de tesis</h3>
+    <div class="nf"><label>Tesis de inversión</label><textarea id="nf-thesis" placeholder="Por qué es interesante, catalizadores, contexto..."></textarea></div>
+    <div class="nf"><label>Fecha de entrada</label><input id="nf-date" type="date"></div>
+    <div class="nf"><label>Stop loss / referencia de salida</label><input id="nf-stop" type="text" placeholder="Ej: Si pierde $270 cierro posición"></div>
+    <div class="mactions">
+      <button class="btn-sm" onclick="closeNotes()">Cancelar</button>
+      <button class="btn-sm-blue" onclick="saveNotes()">Guardar notas</button>
     </div>
-    <div class="ai-input-row">
-      <textarea class="ai-input" id="aiInput" placeholder="Pregunta sobre tu cartera, pide análisis, propuestas de movimientos..." onkeydown="aiEnter(event)"></textarea>
-      <button class="ai-send" id="aiSendBtn" onclick="sendAI()">Enviar</button>
+  </div>
+</div>
+
+<!-- Radar Add/Edit Modal -->
+<div class="overlay" id="radarOverlay">
+  <div class="modal">
+    <h3 id="radarModalTitle">Añadir al Radar</h3>
+    <div class="mgrid">
+      <div class="mf"><label>Ticker</label><input id="rf-ticker" placeholder="AAPL"></div>
+      <div class="mf"><label>Nombre empresa</label><input id="rf-name" placeholder="Apple Inc"></div>
+      <div class="mf"><label>Precio actual ($)</label><input id="rf-price" type="number" placeholder="185.00"></div>
+      <div class="mf"><label>Precio objetivo ($)</label><input id="rf-target" type="number" placeholder="220.00"></div>
+      <div class="mf full"><label>Notas — por qué me llama la atención</label><input id="rf-note" placeholder="Corrección del 20%, sólidos fundamentales, catalizador Q3..."></div>
+    </div>
+    <div class="mactions">
+      <button class="btn-sm" onclick="closeRadarModal()">Cancelar</button>
+      <button class="btn-sm-blue" onclick="saveRadar()">Añadir al radar</button>
     </div>
   </div>
 </div>
@@ -410,41 +447,41 @@ const COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#79c0ff','#56
 
 // ── DEFAULT DATA ─────────────────────────────────────────────────────────────
 const DEFAULT_E = [
-  {ticker:'AMZN',name:'Amazon.com Inc',signal:'Compra',weight:20.25,pl:32.63,alloc:21.06,avg:270.57,current:270.58,alertLow:null,alertHigh:null},
-  {ticker:'AMD',name:'Advanced Micro Devices',signal:'Compra',weight:7.10,pl:259.95,alloc:20.04,avg:516.32,current:516.46,alertLow:null,alertHigh:null},
-  {ticker:'ZETA',name:'Zeta Global Holdings',signal:'Compra',weight:13.78,pl:23.56,alloc:13.35,avg:22.91,current:22.92,alertLow:null,alertHigh:null},
-  {ticker:'HUMA',name:'Humacyte Inc',signal:'Compra',weight:13.20,pl:20.72,alloc:12.50,avg:1.29,current:1.30,alertLow:null,alertHigh:null},
-  {ticker:'QTRX',name:'Quanterix Corp',signal:'Compra',weight:14.85,pl:-13.14,alloc:10.11,avg:3.05,current:3.06,alertLow:null,alertHigh:null},
-  {ticker:'LFMD',name:'LifeMD Inc',signal:'Compra',weight:14.89,pl:-13.66,alloc:10.08,avg:4.28,current:4.29,alertLow:null,alertHigh:null},
-  {ticker:'AG',name:'First Majestic Silver',signal:'Compra',weight:5.97,pl:6.31,alloc:4.97,avg:21.08,current:21.09,alertLow:null,alertHigh:null},
-  {ticker:'VEEV',name:'Veeva Systems Inc A',signal:'Compra',weight:4.13,pl:9.66,alloc:3.55,avg:174.36,current:174.49,alertLow:null,alertHigh:null},
-  {ticker:'ASST',name:'Strive Inc',signal:'Compra',weight:2.66,pl:32.84,alloc:2.77,avg:17.67,current:17.68,alertLow:null,alertHigh:null},
+  {ticker:'AMZN',name:'Amazon.com Inc',signal:'Compra',weight:20.25,pl:32.63,alloc:21.06,avg:270.57,current:270.58,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'AMD',name:'Advanced Micro Devices',signal:'Compra',weight:7.10,pl:259.95,alloc:20.04,avg:516.32,current:516.46,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'ZETA',name:'Zeta Global Holdings',signal:'Compra',weight:13.78,pl:23.56,alloc:13.35,avg:22.91,current:22.92,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'HUMA',name:'Humacyte Inc',signal:'Compra',weight:13.20,pl:20.72,alloc:12.50,avg:1.29,current:1.30,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'QTRX',name:'Quanterix Corp',signal:'Compra',weight:14.85,pl:-13.14,alloc:10.11,avg:3.05,current:3.06,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'LFMD',name:'LifeMD Inc',signal:'Compra',weight:14.89,pl:-13.66,alloc:10.08,avg:4.28,current:4.29,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'AG',name:'First Majestic Silver',signal:'Compra',weight:5.97,pl:6.31,alloc:4.97,avg:21.08,current:21.09,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'VEEV',name:'Veeva Systems Inc A',signal:'Compra',weight:4.13,pl:9.66,alloc:3.55,avg:174.36,current:174.49,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'ASST',name:'Strive Inc',signal:'Compra',weight:2.66,pl:32.84,alloc:2.77,avg:17.67,current:17.68,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
   {ticker:'SANA',name:'Sana Biotechnology',signal:'Compra',weight:3.17,pl:-36.97,alloc:1.57,avg:3.31,current:3.32,alertLow:null,alertHigh:null},
 ];
 const DEFAULT_I = [
-  {ticker:'PUIG',name:'Puig Brands',signal:'Compra',pl:16.0,value:1371,upl:189.56,avg:13.90,current:null,alertLow:null,alertHigh:null},
-  {ticker:'RED',name:'Redeia',signal:'Neutro',pl:-0.83,value:1499,upl:-12.51,avg:14.85,current:null,alertLow:null,alertHigh:null},
-  {ticker:'KO',name:'Coca-Cola',signal:'Compra',pl:11.71,value:335.50,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
-  {ticker:'IBB',name:'Nasdaq Biotech ETF',signal:'Neutro',pl:-2.61,value:27.27,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
-  {ticker:'NKE',name:'Nike Inc',signal:'Neutro',pl:-30.21,value:21.61,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
+  {ticker:'PUIG',name:'Puig Brands',signal:'Compra',pl:16.0,value:1371,upl:189.56,avg:13.90,current:null,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'RED',name:'Redeia',signal:'Neutro',pl:-0.83,value:1499,upl:-12.51,avg:14.85,current:null,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'KO',name:'Coca-Cola',signal:'Compra',pl:11.71,value:335.50,upl:null,avg:null,current:null,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'IBB',name:'Nasdaq Biotech ETF',signal:'Neutro',pl:-2.61,value:27.27,upl:null,avg:null,current:null,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
+  {ticker:'NKE',name:'Nike Inc',signal:'Neutro',pl:-30.21,value:21.61,upl:null,avg:null,current:null,alertLow:null,alertHigh:null,thesis:'',entryDate:'',stop:''},
   {ticker:'NVDA',name:'Nvidia',signal:'Compra',pl:3.68,value:11.40,upl:null,avg:null,current:null,alertLow:null,alertHigh:null},
 ];
 
-let eData=[], iData=[], history=[], editCtx=null, alertCtx=null;
+let eData=[], iData=[], history=[], radarData=[], editCtx=null, alertCtx=null, notesCtx=null;
 let charts={};
 
 // ── PERSISTENCE ──────────────────────────────────────────────────────────────
 function loadData(){
   try{
     const s=localStorage.getItem('cartera_v3');
-    if(s){const d=JSON.parse(s);eData=d.e||cpE();iData=d.i||cpI();history=d.history||[];document.getElementById('dateLabel').textContent=d.date||today();}
-    else{eData=cpE();iData=cpI();history=[];}
+    if(s){const d=JSON.parse(s);eData=d.e||cpE();iData=d.i||cpI();history=d.history||[];radarData=d.radar||[];document.getElementById('dateLabel').textContent=d.date||today();}
+    else{eData=cpE();iData=cpI();history=[];radarData=[];}
   }catch{eData=cpE();iData=cpI();history=[];}
 }
 function cpE(){return JSON.parse(JSON.stringify(DEFAULT_E));}
 function cpI(){return JSON.parse(JSON.stringify(DEFAULT_I));}
 function saveData(){
-  localStorage.setItem('cartera_v3',JSON.stringify({e:eData,i:iData,history,date:today()}));
+  localStorage.setItem('cartera_v3',JSON.stringify({e:eData,i:iData,history,radar:radarData,date:today()}));
   document.getElementById('dateLabel').textContent=today();
   showToast('✓ Guardado correctamente','ok');
 }
@@ -620,7 +657,7 @@ function renderEtoro(){
     const hasAlert=r.alertLow||r.alertHigh;
     const alertStr=hasAlert?`<span style="font-size:11px;color:var(--amber)">${r.alertLow?'↓$'+r.alertLow:''}${r.alertLow&&r.alertHigh?' / ':''}${r.alertHigh?'↑$'+r.alertHigh:''}</span>`:'<span style="color:var(--text3);font-size:11px">—</span>';
     return`<tr>
-      <td><div class="tsym">${r.ticker}</div><div class="tname">${r.name}</div></td>
+      <td><div class="tsym">${r.ticker}</div><div class="tname">${r.name}</div>${r.thesis?`<div class="thesis-snip">📝 ${r.thesis.substring(0,48)}${r.thesis.length>48?"…":""}</div>`:""}</td>
       <td><span class="badge ${badgeCls(r.signal)}">${r.signal}</span></td>
       <td>${fmt(r.weight,2)}%</td>
       <td class="${gc(r.pl)}">${fmtS(r.pl)}</td>
@@ -630,6 +667,7 @@ function renderEtoro(){
       <td>$${r.current?fmt(r.current,2):'<span class="price-loading">—</span>'}</td>
       <td>${alertStr} <button class="ico" onclick="openAlertModal('etoro',${i})" title="Configurar alerta">🔔</button></td>
       <td><div class="acts">
+        <button class="ico" onclick="openNotes('etoro',${i})" title="Notas">📝</button>
         <button class="ico" onclick="openEditE(${i})">✏️</button>
         <button class="ico del" onclick="delRow('etoro',${i})">🗑️</button>
       </div></td>
@@ -670,6 +708,7 @@ function renderIbkr(){
       <td>${r.current!=null?'€'+fmt(r.current,2):'—'}</td>
       <td>${alertStr} <button class="ico" onclick="openAlertModal('ibkr',${i})" title="Configurar alerta">🔔</button></td>
       <td><div class="acts">
+        <button class="ico" onclick="openNotes('ibkr',${i})" title="Notas">📝</button>
         <button class="ico" onclick="openEditI(${i})">✏️</button>
         <button class="ico del" onclick="delRow('ibkr',${i})">🗑️</button>
       </div></td>
@@ -906,13 +945,107 @@ function exportCSV(){
 
 // ── RENDER ALL ───────────────────────────────────────────────────────────────
 function render(){
-  renderMetrics();renderCombined();renderEtoro();renderIbkr();renderHistory();
+  renderMetrics();renderCombined();renderEtoro();renderIbkr();renderHistory();renderRadar();
 }
+
+
+// ── RADAR ────────────────────────────────────────────────────────────────────
+function renderRadar(){
+  const grid=document.getElementById('radarGrid');
+  if(!grid)return;
+  if(radarData.length===0){
+    grid.innerHTML='<div class="radar-empty">Sin ideas en el radar aún.<br>Pulsa <strong>"+ Añadir idea"</strong> para empezar a hacer seguimiento.</div>';
+    return;
+  }
+  grid.innerHTML=radarData.map((r,i)=>{
+    const up=r.price&&r.target?((r.target-r.price)/r.price*100):null;
+    return `<div class="rcard">
+      <div class="rcard-top">
+        <div><div class="rcard-ticker">${r.ticker}</div><div class="rcard-name">${r.name}</div></div>
+        <div class="acts">
+          <button class="ico" onclick="openEditRadar(${i})" title="Editar">✏️</button>
+          <button class="ico del" onclick="delRadar(${i})" title="Eliminar">🗑️</button>
+        </div>
+      </div>
+      ${r.price?`<div style="font-size:12px;color:var(--text2)">Precio: <strong>$${Number(r.price).toFixed(2)}</strong>${up!=null?` &nbsp;·&nbsp; <span class="${up>=0?'g':'r'}">${up>=0?'▲':'▼'}${Math.abs(up).toFixed(1)}% hasta obj.</span>`:''}</div>`:''}
+      ${r.target?`<div class="rcard-target">🎯 Objetivo: $${Number(r.target).toFixed(2)}</div>`:''}
+      ${r.note?`<div class="rcard-note">${r.note}</div>`:''}
+      <div class="rcard-meta">
+        <span>Añadido: ${r.added||'—'}</span>
+        <button style="background:transparent;border:0.5px solid var(--border2);border-radius:6px;padding:3px 10px;font-size:11px;color:var(--text2);cursor:pointer" onclick="addToPortfolio(${i})">+ Añadir a cartera</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAddRadar(){
+  ['rf-ticker','rf-name','rf-price','rf-target','rf-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('radarModalTitle').textContent='Añadir al Radar';
+  editCtx={b:'radar',i:-1};
+  document.getElementById('radarOverlay').classList.add('open');
+}
+function openEditRadar(i){
+  const r=radarData[i];
+  document.getElementById('radarModalTitle').textContent='Editar — '+r.ticker;
+  document.getElementById('rf-ticker').value=r.ticker;
+  document.getElementById('rf-name').value=r.name;
+  document.getElementById('rf-price').value=r.price||'';
+  document.getElementById('rf-target').value=r.target||'';
+  document.getElementById('rf-note').value=r.note||'';
+  editCtx={b:'radar',i};
+  document.getElementById('radarOverlay').classList.add('open');
+}
+function closeRadarModal(){document.getElementById('radarOverlay').classList.remove('open');editCtx=null;}
+function saveRadar(){
+  const t=document.getElementById('rf-ticker').value.trim().toUpperCase();
+  if(!t)return;
+  const entry={
+    ticker:t,
+    name:document.getElementById('rf-name').value||t,
+    price:parseFloat(document.getElementById('rf-price').value)||null,
+    target:parseFloat(document.getElementById('rf-target').value)||null,
+    note:document.getElementById('rf-note').value||'',
+    added:today()
+  };
+  if(editCtx&&editCtx.i>=0)radarData[editCtx.i]=entry;
+  else radarData.push(entry);
+  closeRadarModal();renderRadar();saveData();
+}
+function delRadar(i){if(!confirm('¿Eliminar del radar?'))return;radarData.splice(i,1);renderRadar();}
+function addToPortfolio(i){
+  const r=radarData[i];
+  document.querySelectorAll('.tab')[1].click();
+  document.getElementById('e-ticker').value=r.ticker;
+  document.getElementById('e-name').value=r.name;
+  if(r.price)document.getElementById('e-avg').value=r.price;
+  showToast('✓ Datos copiados al formulario de eToro','ok');
+}
+document.getElementById('radarOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('radarOverlay'))closeRadarModal();});
+
+// ── NOTES ────────────────────────────────────────────────────────────────────
+function openNotes(broker,i){
+  notesCtx={broker,i};
+  const r=broker==='etoro'?eData[i]:iData[i];
+  document.getElementById('notesTitle').textContent='Notas — '+r.ticker;
+  document.getElementById('nf-thesis').value=r.thesis||'';
+  document.getElementById('nf-date').value=r.entryDate||'';
+  document.getElementById('nf-stop').value=r.stop||'';
+  document.getElementById('notesOverlay').classList.add('open');
+}
+function closeNotes(){document.getElementById('notesOverlay').classList.remove('open');notesCtx=null;}
+function saveNotes(){
+  if(!notesCtx)return;
+  const r=notesCtx.broker==='etoro'?eData[notesCtx.i]:iData[notesCtx.i];
+  r.thesis=document.getElementById('nf-thesis').value;
+  r.entryDate=document.getElementById('nf-date').value;
+  r.stop=document.getElementById('nf-stop').value;
+  closeNotes();showToast('✓ Notas guardadas','ok');render();saveData();
+}
+document.getElementById('notesOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('notesOverlay'))closeNotes();});
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
 loadData();
 render();
-initAIWelcome();
 // Auto-refresh prices on load
 setTimeout(refreshPrices, 800);
 </script>
